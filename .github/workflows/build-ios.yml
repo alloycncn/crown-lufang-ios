@@ -1,0 +1,64 @@
+name: Build iOS IPA (unsigned)
+
+# 云端 Mac 编译，本机不装虚拟机。
+# 产物为未签名 IPA，下载回本机用爱思助手 + 本人 Apple ID 个人签侧载。
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Archive & package unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 27 (fallback default)
+        run: |
+          xcodebuild -version || true
+          if [ -d /Applications/Xcode_27.0.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.0.app
+          elif [ -d /Applications/Xcode_27.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.app
+          fi
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Archive (unsigned, no code signing)
+        run: |
+          xcodebuild archive \
+            -scheme CrownLufang \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/CrownLufang.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_ENTITLEMENTS=""
+
+      - name: Package unsigned IPA (Payload layout)
+        run: |
+          set -euo pipefail
+          APP_PATH="$(find build/CrownLufang.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -1)"
+          echo "App: $APP_PATH"
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          (cd build/ipa && zip -r -q ../CrownLufang-unsigned.ipa Payload)
+          ls -lh build/CrownLufang-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrownLufang-unsigned-ipa
+          path: build/CrownLufang-unsigned.ipa
+          retention-days: 14

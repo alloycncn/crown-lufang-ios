@@ -1,0 +1,81 @@
+import Foundation
+
+/// 手机端输出与接收配置。
+///
+/// 字段对齐参考 App（My Carplay / TDSCarKit）主页与设置页的实测控件，
+/// 见 code/REFERENCE_LAYOUT.md 第 2、3 节；不对应参考包内未公开的私有接口。
+enum ReceiverOutput: String, Codable, CaseIterable {
+    case localCarPlay      // 本机 CarPlay（本机显示层）
+    case browser           // 局域网浏览器接收页
+    case carLife           // CarLife 车机
+    case airPlay           // AirPlay（实验）
+    case carLinkRelay      // CarLink 中继
+    case ipadReceiver      // iPad / 另一台接收屏
+}
+
+enum VideoCodec: String, Codable, CaseIterable {
+    case h264, h265, jpeg
+}
+
+enum BrowserPerformance: String, Codable, CaseIterable {
+    case auto, quality, speed
+}
+
+enum SoundOutput: String, Codable, CaseIterable {
+    case iphone            // 由 iPhone 输出
+    case receiver          // 由接收画面的设备播放
+    case wifi              // 随画面传输（Wi-Fi 伴音）
+}
+
+enum Orientation: String, Codable, CaseIterable {
+    case portrait, landscapeLeft, landscapeRight, portraitUpsideDown
+}
+
+/// 一次 CarPlay 会话的输出规格与接收端配置。
+struct ReceiverConfiguration: Codable, Equatable {
+    /// 当前输出通道。
+    var output: ReceiverOutput
+    /// 分辨率档位索引（对应参考 resolutionControl）。
+    var resolutionIndex: Int
+    /// 目标帧率：合法区间 30…60，步进 5；自动档由接收端能力决定。
+    var fps: Int
+    /// 视频编码。
+    var codec: VideoCodec
+    /// 浏览器解码性能档。
+    var performance: BrowserPerformance
+    /// 画面比例档位索引。
+    var aspectRatioIndex: Int
+    /// 屏幕方向。
+    var orientation: Orientation
+    /// 图标大小档位（小 / 较小 / 默认 / 大）。
+    var iconSize: String
+    /// 声音输出路由。
+    var sound: SoundOutput
+    /// 是否在网页上显示触摸点。
+    var showTouches: Bool
+    /// 浏览器音频是否开启。
+    var audioEnabled: Bool
+
+    /// HTTP 端口；HTTPS 端口留空表示未开启。
+    var httpPort: Int?
+    var httpsPort: Int?
+    /// 自定义域名（DuckDNS 等），无则用本机 IP / sslip.io。
+    var domain: String?
+
+    static let `default` = ReceiverConfiguration(
+        output: .browser,
+        resolutionIndex: 1,          // 默认 720P
+        fps: 30,
+        codec: .h264,
+        performance: .auto,
+        aspectRatioIndex: 0,
+        orientation: .landscapeLeft,
+        iconSize: "default",
+        sound: .receiver,
+        showTouches: false,
+        audioEnabled: true,
+        httpPort: 9888,
+        httpsPort: 9889,
+        domain: nil
+    )
+}

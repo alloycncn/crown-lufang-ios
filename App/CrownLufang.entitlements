@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 个人免费签侧载：不申请 CarPlay/推送等受限能力，避免描述文件不匹配。
+	     后续接入上游 CarWithin 私有会话时再按账号能力补充。 -->
+</dict>
+</plist>

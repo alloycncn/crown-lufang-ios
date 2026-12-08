@@ -1,0 +1,33 @@
+# XcodeGen 工程定义：本机 Windows 只维护本文件与源码；
+# 云端 GitHub Actions 执行 `xcodegen generate` 生成 .xcodeproj 后用 xcodebuild 出包。
+# 参考：https://github.com/yonaskolb/XcodeGen
+
+name: CrownLufang
+
+options:
+  bundleIdPrefix: com.toyota.crown.lufang
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: zh-Hans
+
+targets:
+  CrownLufang:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    info:
+      path: App/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.toyota.crown.lufang
+        PRODUCT_NAME: CrownLufang
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ENABLE_BITCODE: NO
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/CrownLufang.entitlements
+    entitlements: App/CrownLufang.entitlements
