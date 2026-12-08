@@ -1,0 +1,16 @@
+# 构建产物（云端 Actions 出包，不入库）
+dist/
+build/
+*.xcarchive
+*.ipa
+*.app
+
+# Xcode 生成工程与缓存
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# 系统
+.DS_Store
