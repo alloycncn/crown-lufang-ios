@@ -1,33 +1,19 @@
 import UIKit
 import ObjectiveC
 
-/// 主页：像素级对齐参考包《My Carplay》真机主页（test-evidence/mycar-home*.png）。
-///
-/// 结构顺序与参考完全一致：车标 → 大标题 → 六张通道卡 → 设置入口。
-/// 参考包车标为 FordVehicleDefault（福特），本项目替换为皇冠车标。
-/// 骨架阶段真实会话链路未接，按钮/选择器仅作视觉与交互占位。
+/// 主页：对齐参考包 iPhone 真主页（test-evidence/app-home.png）。
+/// 白顶栏（齿轮）→ 大标题 + 声明 → 深蓝状态卡 → 白卡（投屏输出 / Wi-Fi 预设）→ 白卡（车辆说明 + 连接参数）。
 final class HomeViewController: UIViewController {
-
-    // MARK: - 会话状态（本地占位）
 
     enum SessionState: Equatable {
         case idle, connecting, connected, error
 
         var text: String {
             switch self {
-            case .idle:       return "未连接"
-            case .connecting: return "连接中…"
+            case .idle:       return "准备就绪"
+            case .connecting: return "正在启动"
             case .connected:  return "已连接"
-            case .error:      return "出错"
-            }
-        }
-
-        var color: UIColor {
-            switch self {
-            case .idle:       return Theme.stateIdle
-            case .connecting: return Theme.stateConnect
-            case .connected:  return Theme.stateOnline
-            case .error:      return Theme.stateError
+            case .error:      return "启动失败"
             }
         }
     }
@@ -35,16 +21,13 @@ final class HomeViewController: UIViewController {
     private var config: ReceiverConfiguration = ConfigStore.load()
     private var state: SessionState = .idle
 
-    private var scrollView: UIScrollView!
-    private var stack: UIStackView!
-    private var mirrorButton: UIButton!
-    private var mirrorModes: [UIButton] = []
-
-    // MARK: - 生命周期
+    private var statusDot: UIView!
+    private var statusLabel: UILabel!
+    private var startButton: UIButton!
+    private let startTitleTag = 900
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.overrideUserInterfaceStyle = .dark
         view.backgroundColor = Theme.background
         buildLayout()
     }
@@ -54,56 +37,200 @@ final class HomeViewController: UIViewController {
         navigationController?.setNavigationBarHidden(true, animated: animated)
     }
 
-    // MARK: - 布局
-
     private func buildLayout() {
-        scrollView = UIScrollView(frame: view.bounds)
-        scrollView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        scrollView.showsVerticalScrollIndicator = false
-        scrollView.contentInsetAdjustmentBehavior = .always
-        view.addSubview(scrollView)
+        let statusBarBg = UIView()
+        statusBarBg.backgroundColor = .white
+        statusBarBg.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(statusBarBg)
 
-        stack = UIStackView()
+        let topBar = makeTopBar()
+        view.addSubview(topBar)
+
+        let scroll = UIScrollView()
+        scroll.showsVerticalScrollIndicator = false
+        scroll.contentInsetAdjustmentBehavior = .never
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(scroll)
+
+        NSLayoutConstraint.activate([
+            statusBarBg.topAnchor.constraint(equalTo: view.topAnchor),
+            statusBarBg.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            statusBarBg.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            statusBarBg.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+
+            topBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            topBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            topBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            topBar.heightAnchor.constraint(equalToConstant: 52),
+
+            scroll.topAnchor.constraint(equalTo: topBar.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+
+        let stack = UIStackView()
         stack.axis = .vertical
         stack.spacing = Theme.cardSpacing
         stack.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.addSubview(stack)
+        scroll.addSubview(stack)
 
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 12),
-            stack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -28),
-            stack.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor, constant: Theme.side),
-            stack.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor, constant: -Theme.side),
-            stack.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor, constant: -Theme.side * 2)
+            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 14),
+            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -32),
+            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: Theme.side),
+            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -Theme.side),
+            stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -Theme.side * 2)
         ])
 
         stack.addArrangedSubview(makeHeader())
-        stack.addArrangedSubview(browserCard())
-        stack.addArrangedSubview(carLifeCard())
-        stack.addArrangedSubview(airPlayCard())
-        stack.addArrangedSubview(carLinkCard())
-        stack.addArrangedSubview(outputSoundCard())
-        stack.addArrangedSubview(mirrorCard())
-        stack.addArrangedSubview(settingsEntryCard())
+        stack.addArrangedSubview(makeStatusCard())
+        stack.addArrangedSubview(makeOutputCard())
+        stack.addArrangedSubview(makeVehicleCard())
     }
 
-    // MARK: - 通用工厂
+    private func makeTopBar() -> UIView {
+        let bar = UIView()
+        bar.backgroundColor = .white
+        bar.translatesAutoresizingMaskIntoConstraints = false
 
-    private func makeCard() -> UIView {
+        let gear = UIButton(type: .system)
+        gear.setImage(UIImage(systemName: "gearshape.fill"), for: .normal)
+        gear.tintColor = Theme.accent
+        gear.translatesAutoresizingMaskIntoConstraints = false
+        gear.addTarget(self, action: #selector(openSettings), for: .touchUpInside)
+        bar.addSubview(gear)
+
+        let hairline = UIView()
+        hairline.backgroundColor = Theme.divider
+        hairline.translatesAutoresizingMaskIntoConstraints = false
+        bar.addSubview(hairline)
+
+        NSLayoutConstraint.activate([
+            bar.heightAnchor.constraint(equalToConstant: 52),
+            gear.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -Theme.side),
+            gear.bottomAnchor.constraint(equalTo: bar.bottomAnchor, constant: -14),
+            gear.widthAnchor.constraint(equalToConstant: 26),
+            gear.heightAnchor.constraint(equalToConstant: 26),
+
+            hairline.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+            hairline.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
+            hairline.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
+            hairline.heightAnchor.constraint(equalToConstant: 0.5)
+        ])
+        return bar
+    }
+
+    private func makeHeader() -> UIView {
+        let box = UIView()
+
+        let title = UILabel()
+        title.text = AppBrand.displayName
+        title.font = Theme.titleHero()
+        title.textColor = Theme.textPrimary
+
+        let tagline = UILabel()
+        tagline.text = AppBrand.tagline
+        tagline.font = Theme.subText()
+        tagline.textColor = Theme.textPrimary
+        tagline.numberOfLines = 0
+
+        let col = UIStackView(arrangedSubviews: [title, tagline])
+        col.axis = .vertical
+        col.spacing = 6
+        col.translatesAutoresizingMaskIntoConstraints = false
+        box.addSubview(col)
+
+        NSLayoutConstraint.activate([
+            col.topAnchor.constraint(equalTo: box.topAnchor, constant: 8),
+            col.bottomAnchor.constraint(equalTo: box.bottomAnchor),
+            col.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 2),
+            col.trailingAnchor.constraint(equalTo: box.trailingAnchor)
+        ])
+        return box
+    }
+
+    private func makeStatusCard() -> UIView {
         let card = UIView()
-        card.backgroundColor = Theme.card
+        card.backgroundColor = Theme.navy
         card.layer.cornerRadius = Theme.cardRadius
         card.clipsToBounds = true
-        return card
-    }
 
-    /// 统一的卡片内容容器：四边留白 + 垂直堆叠。
-    private func wrap(_ views: [UIView], in card: UIView, spacing: CGFloat = 10) -> UIView {
-        let col = UIStackView(arrangedSubviews: views)
+        let caption = UILabel()
+        caption.text = "连接状态"
+        caption.font = Theme.bodyText()
+        caption.textColor = Theme.textOnNavy
+
+        let row = UIView()
+        row.backgroundColor = Theme.navyRow
+        row.layer.cornerRadius = 12
+        row.translatesAutoresizingMaskIntoConstraints = false
+
+        let dot = UIView()
+        dot.backgroundColor = Theme.stateOnline
+        dot.layer.cornerRadius = 4
+        dot.translatesAutoresizingMaskIntoConstraints = false
+        row.addSubview(dot)
+        statusDot = dot
+
+        let label = UILabel()
+        label.text = state.text
+        label.font = Theme.buttonTitle()
+        label.textColor = .white
+        label.translatesAutoresizingMaskIntoConstraints = false
+        row.addSubview(label)
+        statusLabel = label
+
+        NSLayoutConstraint.activate([
+            row.heightAnchor.constraint(equalToConstant: 52),
+            dot.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 16),
+            dot.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+            dot.widthAnchor.constraint(equalToConstant: 8),
+            dot.heightAnchor.constraint(equalToConstant: 8),
+            label.leadingAnchor.constraint(equalTo: dot.trailingAnchor, constant: 10),
+            label.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: row.trailingAnchor, constant: -16)
+        ])
+
+        let button = UIButton(type: .system)
+        button.backgroundColor = Theme.lightBlueButton
+        button.layer.cornerRadius = 12
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.addTarget(self, action: #selector(toggleSession), for: .touchUpInside)
+        startButton = button
+
+        let icon = UIImageView(image: UIImage(systemName: "play.fill"))
+        icon.tintColor = Theme.navy
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+
+        let buttonTitle = UILabel()
+        buttonTitle.text = "启动本机 CarPlay"
+        buttonTitle.font = Theme.buttonTitle()
+        buttonTitle.textColor = Theme.navy
+        buttonTitle.tag = startTitleTag
+        buttonTitle.translatesAutoresizingMaskIntoConstraints = false
+
+        button.addSubview(icon)
+        button.addSubview(buttonTitle)
+
+        NSLayoutConstraint.activate([
+            button.heightAnchor.constraint(equalToConstant: 54),
+            icon.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 15),
+            icon.heightAnchor.constraint(equalToConstant: 17),
+            buttonTitle.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+            buttonTitle.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 10),
+            buttonTitle.trailingAnchor.constraint(lessThanOrEqualTo: button.trailingAnchor, constant: -14),
+            buttonTitle.centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: 12)
+        ])
+
+        let col = UIStackView(arrangedSubviews: [caption, row, button])
         col.axis = .vertical
-        col.spacing = spacing
+        col.spacing = 14
         col.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(col)
+
         NSLayoutConstraint.activate([
             col.topAnchor.constraint(equalTo: card.topAnchor, constant: Theme.cardPadding),
             col.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -Theme.cardPadding),
@@ -113,386 +240,249 @@ final class HomeViewController: UIViewController {
         return card
     }
 
-    private func cardTitle(_ text: String) -> UILabel {
-        let label = UILabel()
-        label.text = text
-        label.font = Theme.cardTitle()
-        label.textColor = Theme.textPrimary
-        return label
-    }
+    private func makeOutputCard() -> UIView {
+        let card = UIView()
+        card.backgroundColor = Theme.card
+        card.layer.cornerRadius = Theme.cardRadius
+        card.clipsToBounds = true
 
-    private func subLabel(_ text: String) -> UILabel {
-        let label = UILabel()
-        label.text = text
-        label.font = Theme.subText()
-        label.textColor = Theme.textSecondary
-        label.numberOfLines = 0
-        return label
-    }
+        let outputRow = UIView()
+        outputRow.tagAction = { [weak self] in self?.openOutputPicker() }
+        outputRow.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapRow(_:))))
 
-    /// 下划线输入占位（参考卡内「车机 IP 地址」「中继 IPv4 地址」）。
-    private func makeField(placeholder: String) -> UIView {
-        let holder = UIView()
-        let field = UITextField()
-        field.isEnabled = false
-        field.placeholder = placeholder
-        field.textColor = Theme.textPrimary
-        field.font = Theme.rowTitle()
-        field.borderStyle = .none
-        field.translatesAutoresizingMaskIntoConstraints = false
-        holder.addSubview(field)
+        let outIcon = UIImageView(image: UIImage(systemName: "arrow.up.forward.square"))
+        outIcon.tintColor = Theme.accent
+        outIcon.contentMode = .scaleAspectFit
+        outIcon.translatesAutoresizingMaskIntoConstraints = false
+
+        let outTitle = UILabel()
+        outTitle.text = AppBrand.vehicleName
+        outTitle.font = Theme.cardTitle()
+        outTitle.textColor = Theme.accent
+
+        let outSub = UILabel()
+        outSub.text = "投屏输出"
+        outSub.font = Theme.subText()
+        outSub.textColor = Theme.accent
+
+        let outText = UIStackView(arrangedSubviews: [outTitle, outSub])
+        outText.axis = .vertical
+        outText.spacing = 2
+        outText.translatesAutoresizingMaskIntoConstraints = false
+
+        outputRow.addSubview(outIcon)
+        outputRow.addSubview(outText)
+        NSLayoutConstraint.activate([
+            outIcon.leadingAnchor.constraint(equalTo: outputRow.leadingAnchor),
+            outIcon.topAnchor.constraint(equalTo: outputRow.topAnchor, constant: 2),
+            outIcon.widthAnchor.constraint(equalToConstant: 24),
+            outIcon.heightAnchor.constraint(equalToConstant: 24),
+            outText.leadingAnchor.constraint(equalTo: outIcon.trailingAnchor, constant: 14),
+            outText.topAnchor.constraint(equalTo: outputRow.topAnchor),
+            outText.trailingAnchor.constraint(lessThanOrEqualTo: outputRow.trailingAnchor),
+            outText.bottomAnchor.constraint(equalTo: outputRow.bottomAnchor)
+        ])
 
         let line = UIView()
-        line.backgroundColor = Theme.fieldLine
+        line.backgroundColor = Theme.divider
         line.translatesAutoresizingMaskIntoConstraints = false
-        holder.addSubview(line)
 
+        let noPreset = UILabel()
+        noPreset.text = "尚未设置 Wi-Fi 预设"
+        noPreset.font = Theme.cardTitle()
+        noPreset.textColor = Theme.textPrimary
+
+        let wifiIcon = UIImageView(image: UIImage(systemName: "wifi"))
+        wifiIcon.tintColor = Theme.accent
+        wifiIcon.contentMode = .scaleAspectFit
+        wifiIcon.translatesAutoresizingMaskIntoConstraints = false
+
+        let wifiText = UILabel()
+        wifiText.text = "先加入车机或接收设备所在的 Wi-Fi，再选择同名预设。"
+        wifiText.font = Theme.bodyText()
+        wifiText.textColor = Theme.textSecondary
+        wifiText.numberOfLines = 0
+        wifiText.translatesAutoresizingMaskIntoConstraints = false
+
+        let wifiRow = UIView()
+        wifiRow.addSubview(wifiIcon)
+        wifiRow.addSubview(wifiText)
         NSLayoutConstraint.activate([
-            field.topAnchor.constraint(equalTo: holder.topAnchor, constant: 2),
-            field.leadingAnchor.constraint(equalTo: holder.leadingAnchor),
-            field.trailingAnchor.constraint(equalTo: holder.trailingAnchor),
-            field.heightAnchor.constraint(equalToConstant: 26),
-            line.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 2),
-            line.leadingAnchor.constraint(equalTo: holder.leadingAnchor),
-            line.trailingAnchor.constraint(equalTo: holder.trailingAnchor),
-            line.heightAnchor.constraint(equalToConstant: 1),
-            line.bottomAnchor.constraint(equalTo: holder.bottomAnchor)
+            wifiIcon.leadingAnchor.constraint(equalTo: wifiRow.leadingAnchor),
+            wifiIcon.topAnchor.constraint(equalTo: wifiRow.topAnchor, constant: 2),
+            wifiIcon.widthAnchor.constraint(equalToConstant: 22),
+            wifiIcon.heightAnchor.constraint(equalToConstant: 20),
+            wifiText.leadingAnchor.constraint(equalTo: wifiIcon.trailingAnchor, constant: 16),
+            wifiText.topAnchor.constraint(equalTo: wifiRow.topAnchor),
+            wifiText.trailingAnchor.constraint(equalTo: wifiRow.trailingAnchor),
+            wifiText.bottomAnchor.constraint(equalTo: wifiRow.bottomAnchor)
         ])
-        return holder
-    }
 
-    /// 卡片内灰色小按钮（复制 / 连接车机 / 重试 / 建立中继），左对齐自适应宽度。
-    private func makeChip(title: String, action: @escaping () -> Void) -> UIButton {
-        let button = UIButton(type: .system)
-        button.setTitle(title, for: .normal)
-        button.setTitleColor(Theme.textPrimary, for: .normal)
-        button.titleLabel?.font = Theme.buttonTitle()
-        button.backgroundColor = Theme.chip
-        button.layer.cornerRadius = Theme.chipRadius
-        button.contentEdgeInsets = UIEdgeInsets(top: 7, left: 13, bottom: 7, right: 13)
-        button.tagAction = action
-        button.addTarget(self, action: #selector(chipTapped(_:)), for: .touchUpInside)
-        button.setContentHuggingPriority(.required, for: .horizontal)
-        return button
-    }
-
-    /// 状态行（未连接 / 未选择设备）。
-    private func makeStatus(_ text: String) -> UILabel {
-        let label = UILabel()
-        label.text = text
-        label.font = Theme.subText()
-        label.textColor = Theme.stateIdle
-        return label
-    }
-
-    /// 把视图包成左对齐的行，避免被子视图拉伸。
-    private func leftAligned(_ view: UIView) -> UIStackView {
-        let row = UIStackView(arrangedSubviews: [view, UIView()])
-        row.axis = .horizontal
-        row.spacing = 0
-        return row
-    }
-
-    // MARK: - 页头（车标 + 标题）
-
-    private func makeHeader() -> UIView {
-        let box = UIView()
-
-        // 参考包此处为 FordVehicleDefault 福特车标，本项目换成皇冠。
-        let emblem = UIImageView(image: UIImage(named: "CrownEmblem"))
-        emblem.contentMode = .scaleAspectFit
-        emblem.translatesAutoresizingMaskIntoConstraints = false
-        box.addSubview(emblem)
-
-        let title = UILabel()
-        title.text = AppBrand.displayName
-        title.font = Theme.titleHero()
-        title.textColor = Theme.textPrimary
-
-        let subtitle = UILabel()
-        subtitle.text = "你的手机，畅享旅程。"
-        subtitle.font = Theme.subText()
-        subtitle.textColor = Theme.textSecondary
-
-        let col = UIStackView(arrangedSubviews: [title, subtitle])
+        let col = UIStackView(arrangedSubviews: [outputRow, line, noPreset, wifiRow])
         col.axis = .vertical
-        col.spacing = 6
+        col.spacing = 14
+        col.setCustomSpacing(16, after: outputRow)
+        col.setCustomSpacing(16, after: line)
         col.translatesAutoresizingMaskIntoConstraints = false
-        box.addSubview(col)
+        card.addSubview(col)
 
         NSLayoutConstraint.activate([
-            emblem.topAnchor.constraint(equalTo: box.topAnchor, constant: 4),
-            emblem.centerXAnchor.constraint(equalTo: box.centerXAnchor),
-            emblem.widthAnchor.constraint(equalToConstant: 104),
-            emblem.heightAnchor.constraint(equalToConstant: 84),
-
-            col.topAnchor.constraint(equalTo: emblem.bottomAnchor, constant: 14),
-            col.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 4),
-            col.trailingAnchor.constraint(equalTo: box.trailingAnchor),
-            col.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -10)
+            line.heightAnchor.constraint(equalToConstant: 0.5),
+            col.topAnchor.constraint(equalTo: card.topAnchor, constant: Theme.cardPadding),
+            col.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -Theme.cardPadding),
+            col.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: Theme.cardPadding),
+            col.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -Theme.cardPadding)
         ])
-        return box
+        return card
     }
 
-    // MARK: - 浏览器接收页
+    private func makeVehicleCard() -> UIView {
+        let card = UIView()
+        card.backgroundColor = Theme.card
+        card.layer.cornerRadius = Theme.cardRadius
+        card.clipsToBounds = true
 
-    private func browserCard() -> UIView {
-        let title = cardTitle("浏览器接收页")
-        let intro = subLabel("车机浏览器访问本机地址，即可查看镜像画面。")
+        let crown = UIImageView(image: UIImage(named: "crown-emblem-blue"))
+        crown.contentMode = .scaleAspectFit
+        crown.translatesAutoresizingMaskIntoConstraints = false
 
-        let address = UILabel()
-        address.text = "http://10.0.0.1:\(config.httpPort ?? 9888)"
-        address.font = Theme.rowTitle()
-        address.textColor = Theme.textPrimary
-        address.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let name = UILabel()
+        name.text = AppBrand.vehicleName
+        name.font = Theme.cardTitle()
+        name.textColor = Theme.textPrimary
+        name.translatesAutoresizingMaskIntoConstraints = false
 
-        let copy = makeChip(title: "复制") { [weak self] in
-            UIPasteboard.general.string = address.text
-            self?.presentToast("地址已复制")
-        }
-        let addressRow = UIStackView(arrangedSubviews: [address, copy])
-        addressRow.axis = .horizontal
-        addressRow.spacing = 12
-        addressRow.alignment = .center
-
-        let viewers = subLabel("观看人数：0")
-
-        return wrap([title, intro, addressRow, viewers], in: makeCard())
-    }
-
-    // MARK: - 车机连接（CarLife）
-
-    private func carLifeCard() -> UIView {
-        let title = cardTitle("车机连接")
-        let field = makeField(placeholder: "车机 IP 地址")
-        let connect = makeChip(title: "连接车机") { [weak self] in
-            self?.presentToast("「车机连接」通道待接入")
-        }
-        let status = makeStatus("未连接")
-        return wrap([title, field, leftAligned(connect), status], in: makeCard())
-    }
-
-    // MARK: - AirPlay（实验）
-
-    private func airPlayCard() -> UIView {
-        let title = cardTitle("AirPlay 连接（实验）")
-
-        let device = UILabel()
-        device.text = "未选择设备"
-        device.font = Theme.rowTitle()
-        device.textColor = Theme.textPrimary
-
-        let arrow = UIImageView(image: UIImage(systemName: "chevron.down"))
-        arrow.tintColor = Theme.textSecondary
-        arrow.contentMode = .scaleAspectFit
-        arrow.translatesAutoresizingMaskIntoConstraints = false
-        arrow.widthAnchor.constraint(equalToConstant: 12).isActive = true
-        arrow.heightAnchor.constraint(equalToConstant: 12).isActive = true
-
-        let retry = makeChip(title: "重试") { [weak self] in
-            self?.presentToast("「AirPlay」通道待接入")
-        }
-        let row = UIStackView(arrangedSubviews: [device, UIView(), arrow, retry])
-        row.axis = .horizontal
-        row.spacing = 10
-        row.alignment = .center
-
-        let status = makeStatus("未选择设备")
-        return wrap([title, row, status], in: makeCard())
-    }
-
-    // MARK: - CarLink 中继
-
-    private func carLinkCard() -> UIView {
-        let title = cardTitle("CarLink 中继")
-        let field = makeField(placeholder: "中继 IPv4 地址")
-        let relay = makeChip(title: "建立中继") { [weak self] in
-            self?.presentToast("「CarLink 中继」通道待接入")
-        }
-        let status = makeStatus("未连接")
-        return wrap([title, field, leftAligned(relay), status], in: makeCard())
-    }
-
-    // MARK: - 输出与声音
-
-    private func outputSoundCard() -> UIView {
-        let title = cardTitle("输出与声音")
-
-        let toggle = UISwitch()
-        toggle.onTintColor = Theme.stateOnline
-        toggle.isOn = config.audioEnabled
-        toggle.addTarget(self, action: #selector(soundToggled(_:)), for: .valueChanged)
-
-        let port = UIButton(type: .system)
-        port.setTitle("端口", for: .normal)
-        port.setTitleColor(Theme.textPrimary, for: .normal)
-        port.titleLabel?.font = Theme.rowTitle()
-        let underline = UIView()
-        underline.backgroundColor = Theme.fieldLine
-        underline.translatesAutoresizingMaskIntoConstraints = false
-        port.addSubview(underline)
+        let titleRow = UIView()
+        titleRow.addSubview(crown)
+        titleRow.addSubview(name)
         NSLayoutConstraint.activate([
-            underline.leadingAnchor.constraint(equalTo: port.leadingAnchor),
-            underline.trailingAnchor.constraint(equalTo: port.trailingAnchor),
-            underline.bottomAnchor.constraint(equalTo: port.bottomAnchor),
-            underline.heightAnchor.constraint(equalToConstant: 1)
+            crown.leadingAnchor.constraint(equalTo: titleRow.leadingAnchor),
+            crown.centerYAnchor.constraint(equalTo: titleRow.centerYAnchor),
+            crown.widthAnchor.constraint(equalToConstant: 26),
+            crown.heightAnchor.constraint(equalToConstant: 22),
+            name.leadingAnchor.constraint(equalTo: crown.trailingAnchor, constant: 12),
+            name.centerYAnchor.constraint(equalTo: titleRow.centerYAnchor),
+            name.trailingAnchor.constraint(lessThanOrEqualTo: titleRow.trailingAnchor),
+            titleRow.heightAnchor.constraint(equalToConstant: 26)
         ])
 
-        let row = UIStackView(arrangedSubviews: [UIView(), toggle, port])
-        row.axis = .horizontal
-        row.spacing = 12
-        row.alignment = .center
+        let body = UILabel()
+        body.text = "让 iPhone 加入车机 Wi-Fi，打开车机原厂无线亿联，再启动本机 CarPlay。"
+        body.font = Theme.bodyText()
+        body.textColor = Theme.textPrimary
+        body.numberOfLines = 0
 
-        let route = subLabel("声音路由：本机扬声器 / 接收设备 / 随画面 Wi-Fi 传输")
-        return wrap([title, row, route], in: makeCard())
-    }
+        let hint = UILabel()
+        hint.text = "等待启动 CarPlay"
+        hint.font = Theme.subText()
+        hint.textColor = Theme.textSecondary
 
-    @objc private func soundToggled(_ sender: UISwitch) {
-        config.audioEnabled = sender.isOn
-        ConfigStore.save(config)
-    }
+        let button = UIButton(type: .system)
+        button.backgroundColor = Theme.paleBlueButton
+        button.layer.cornerRadius = 12
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.addTarget(self, action: #selector(openOutputSettings), for: .touchUpInside)
 
-    // MARK: - 本机镜像
+        let btnIcon = UIImageView(image: UIImage(systemName: "slider.horizontal.3"))
+        btnIcon.tintColor = Theme.accent
+        btnIcon.contentMode = .scaleAspectFit
+        btnIcon.translatesAutoresizingMaskIntoConstraints = false
 
-    private func mirrorCard() -> UIView {
-        let title = cardTitle("本机镜像")
+        let btnTitle = UILabel()
+        btnTitle.text = "车机连接参数"
+        btnTitle.font = Theme.buttonTitle()
+        btnTitle.textColor = Theme.accent
+        btnTitle.translatesAutoresizingMaskIntoConstraints = false
 
-        let modeRow = UIStackView()
-        modeRow.axis = .horizontal
-        modeRow.spacing = 14
-        modeRow.alignment = .center
-        let modes = ["M.JPEG", "WebRTC", "RTSP"]
-        for (index, mode) in modes.enumerated() {
-            let btn = UIButton(type: .system)
-            btn.setTitle(mode, for: .normal)
-            btn.titleLabel?.font = Theme.rowTitle()
-            btn.setTitleColor(Theme.textPrimary, for: .normal)
-            btn.tintColor = Theme.stateOnline
-            btn.contentEdgeInsets = UIEdgeInsets(top: 2, left: 4, bottom: 2, right: 4)
-            btn.addTarget(self, action: #selector(modeTapped(_:)), for: .touchUpInside)
-            btn.tag = index
-            modeRow.addArrangedSubview(btn)
-            mirrorModes.append(btn)
-        }
-        modeRow.addArrangedSubview(UIView())
-        refreshModeSelection(selected: 0)
-
-        mirrorButton = UIButton(type: .system)
-        mirrorButton.setTitle("开始投屏", for: .normal)
-        mirrorButton.setTitleColor(Theme.textPrimary, for: .normal)
-        mirrorButton.titleLabel?.font = Theme.buttonTitle()
-        mirrorButton.backgroundColor = Theme.button
-        mirrorButton.layer.cornerRadius = Theme.chipRadius
-        mirrorButton.contentEdgeInsets = UIEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
-        mirrorButton.addTarget(self, action: #selector(mirrorTapped), for: .touchUpInside)
-
-        let note = subLabel("待机；首次使用需授予屏幕录制权限，触控回传需另开无障碍服务。")
-        return wrap([title, modeRow, leftAligned(mirrorButton), note], in: makeCard(), spacing: 12)
-    }
-
-    /// 参考包单选为青绿圆环：选中为实心内嵌圆，未选为空心圆。
-    private func refreshModeSelection(selected: Int) {
-        let onImage = UIImage(systemName: "inset.filled.circle") ?? UIImage(systemName: "circle")
-        let offImage = UIImage(systemName: "circle")
-        for (index, btn) in mirrorModes.enumerated() {
-            let isOn = index == selected
-            btn.setImage(isOn ? onImage : offImage, for: .normal)
-            btn.tintColor = isOn ? Theme.stateOnline : Theme.textSecondary
-            btn.setTitleColor(isOn ? Theme.textPrimary : Theme.textSecondary, for: .normal)
-            btn.imageEdgeInsets = UIEdgeInsets(top: 0, left: -2, bottom: 0, right: 4)
-        }
-    }
-
-    @objc private func modeTapped(_ sender: UIButton) {
-        refreshModeSelection(selected: sender.tag)
-    }
-
-    // MARK: - 设置入口
-
-    private func settingsEntryCard() -> UIView {
-        let row = makeRow(title: "输出设置 · 画面规格") { [weak self] in
-            self?.navigationController?.pushViewController(SettingsPageController(), animated: true)
-        }
-        return wrap([row], in: makeCard(), spacing: 0)
-    }
-
-    // MARK: - 通用行
-
-    private func makeRow(title: String, action: @escaping () -> Void) -> UIView {
-        let row = UIView()
-
-        let titleLabel = UILabel()
-        titleLabel.text = title
-        titleLabel.font = Theme.rowTitle()
-        titleLabel.textColor = Theme.textPrimary
-
-        let arrow = UIImageView(image: UIImage(systemName: "chevron.right"))
-        arrow.tintColor = Theme.textSecondary
-        arrow.contentMode = .scaleAspectFit
-        arrow.translatesAutoresizingMaskIntoConstraints = false
-        arrow.widthAnchor.constraint(equalToConstant: 7).isActive = true
-        arrow.heightAnchor.constraint(equalToConstant: 12).isActive = true
-
-        let h = UIStackView(arrangedSubviews: [titleLabel, UIView(), arrow])
-        h.axis = .horizontal
-        h.spacing = 8
-        h.alignment = .center
-        h.translatesAutoresizingMaskIntoConstraints = false
-        row.addSubview(h)
+        button.addSubview(btnIcon)
+        button.addSubview(btnTitle)
         NSLayoutConstraint.activate([
-            h.topAnchor.constraint(equalTo: row.topAnchor, constant: 6),
-            h.bottomAnchor.constraint(equalTo: row.bottomAnchor, constant: -6),
-            h.leadingAnchor.constraint(equalTo: row.leadingAnchor),
-            h.trailingAnchor.constraint(equalTo: row.trailingAnchor)
+            button.heightAnchor.constraint(equalToConstant: 46),
+            btnIcon.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+            btnIcon.widthAnchor.constraint(equalToConstant: 20),
+            btnIcon.heightAnchor.constraint(equalToConstant: 16),
+            btnTitle.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+            btnTitle.leadingAnchor.constraint(equalTo: btnIcon.trailingAnchor, constant: 8),
+            btnTitle.centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: 14)
         ])
 
-        row.tagAction = action
-        row.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(rowTapped(_:))))
-        return row
+        let col = UIStackView(arrangedSubviews: [titleRow, body, hint, button])
+        col.axis = .vertical
+        col.spacing = 12
+        col.setCustomSpacing(10, after: body)
+        col.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(col)
+
+        NSLayoutConstraint.activate([
+            col.topAnchor.constraint(equalTo: card.topAnchor, constant: Theme.cardPadding),
+            col.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -Theme.cardPadding),
+            col.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: Theme.cardPadding),
+            col.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -Theme.cardPadding)
+        ])
+        return card
     }
 
-    // MARK: - 交互
-
-    @objc private func chipTapped(_ sender: UIButton) {
-        sender.tagAction?()
+    @objc private func toggleSession() {
+        switch state {
+        case .idle:
+            state = .connecting
+            refreshStatus()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
+                guard let self = self else { return }
+                self.state = .connected
+                self.refreshStatus()
+            }
+        case .connecting:
+            break
+        case .connected, .error:
+            state = .idle
+            refreshStatus()
+        }
     }
 
-    @objc private func rowTapped(_ gesture: UITapGestureRecognizer) {
+    private func refreshStatus() {
+        statusLabel.text = state.text
+        switch state {
+        case .idle:       statusDot.backgroundColor = Theme.stateOnline
+        case .connecting: statusDot.backgroundColor = UIColor.systemOrange
+        case .connected:  statusDot.backgroundColor = UIColor.systemGreen
+        case .error:      statusDot.backgroundColor = UIColor.systemRed
+        }
+        let title = state == .connected ? "停止本机 CarPlay" : "启动本机 CarPlay"
+        if let label = startButton.viewWithTag(startTitleTag) as? UILabel {
+            label.text = title
+        }
+    }
+
+    @objc private func tapRow(_ gesture: UITapGestureRecognizer) {
         gesture.view?.tagAction?()
     }
 
-    @objc private func mirrorTapped() {
-        if state == .connected || state == .connecting {
-            state = .idle
-        } else {
-            state = .connecting
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
-                guard let self = self else { return }
-                self.state = .idle
-                self.refreshMirrorButton()
-            }
-        }
-        refreshMirrorButton()
+    @objc private func openSettings() {
+        let nav = UINavigationController(rootViewController: SettingsPageController())
+        nav.modalPresentationStyle = .pageSheet
+        present(nav, animated: true)
     }
 
-    private func refreshMirrorButton() {
-        let active = state == .connected || state == .connecting
-        mirrorButton.setTitle(active ? "停止投屏" : "开始投屏", for: .normal)
+    private func openOutputPicker() {
+        let nav = UINavigationController(rootViewController: OutputPickerController())
+        nav.modalPresentationStyle = .pageSheet
+        present(nav, animated: true)
     }
 
-    private func presentToast(_ message: String) {
-        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-        present(alert, animated: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { alert.dismiss(animated: true) }
+    @objc private func openOutputSettings() {
+        let nav = UINavigationController(rootViewController: OutputSettingsController())
+        nav.modalPresentationStyle = .pageSheet
+        present(nav, animated: true)
     }
 }
 
-// MARK: - 行动作关联
+private var rowActionKey: UInt8 = 0
 
-private extension UIView {
-    private static var actionKey: UInt8 = 0
+extension UIView {
+    /// 为任意视图挂一个点击动作（用于卡片内的自定义行）。
     var tagAction: (() -> Void)? {
-        get { objc_getAssociatedObject(self, &Self.actionKey) as? () -> Void }
-        set { objc_setAssociatedObject(self, &Self.actionKey, newValue, .OBJC_ASSOCIATION_COPY) }
+        get { objc_getAssociatedObject(self, &rowActionKey) as? () -> Void }
+        set { objc_setAssociatedObject(self, &rowActionKey, newValue, .OBJC_ASSOCIATION_COPY) }
     }
 }

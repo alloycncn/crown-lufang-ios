@@ -1,69 +1,69 @@
 import UIKit
 
-/// 全局视觉规范，像素级对齐参考包《My Carplay》真机主页（见 test-evidence/mycar-home*.png）。
+/// 全局视觉规范，像素级对齐参考包《My Carplay》iPhone 真主页与设置页
+/// （test-evidence/app-home.png、app-settings.png、app-output.png、app-outputset.png）。
 ///
-/// 色值均由参考截图直接取样：页面底 #05070B、卡片 #121C26、小按钮 #5A595B、
-/// 主按钮 #606061、开关与单选选中青绿 #7DC7C0、输入下划线 #29323B。
+/// 参考 App 是**浅色主题**：浅灰页面底 + 纯白卡片 + 深蓝主状态卡 + 蓝色强调。
+/// 色值均由截图直接取样：页面底 #F2F1F6、白卡 #FFFFFF、深蓝卡 #1E3357、
+/// 卡内行 #374969、浅蓝按钮 #ACDEFD、强调蓝 #1358AC、副文字灰 #8B8A8D。
 enum Theme {
 
     // MARK: - 颜色
 
-    /// 页面近黑底色（取样 gap_between_cards / top_bg）。
-    static let background = UIColor(red: 0.020, green: 0.027, blue: 0.043, alpha: 1) // #05070b
+    /// 页面浅灰底（取样 #F2F1F6）。
+    static let background = UIColor(red: 0.949, green: 0.945, blue: 0.965, alpha: 1)
 
-    /// 卡片深蓝灰底（取样 card_inner #121C26）。
-    static let card = UIColor(red: 0.071, green: 0.110, blue: 0.149, alpha: 1) // #121c26
+    /// 纯白卡片 / 导航条底。
+    static let card = UIColor.white
 
-    /// 卡片按压/高亮底。
-    static let cardHighlight = UIColor(red: 0.098, green: 0.141, blue: 0.184, alpha: 1) // #19242f
+    /// 主状态卡深蓝（取样 #1E3357）。
+    static let navy = UIColor(red: 0.118, green: 0.200, blue: 0.341, alpha: 1)
 
-    /// 卡片内小按钮底：复制 / 连接车机 / 重试 / 建立中继（取样 #5A595B）。
-    static let chip = UIColor(red: 0.353, green: 0.349, blue: 0.357, alpha: 1) // #5a595b
+    /// 深蓝卡内的半透明行（取样 #374969）。
+    static let navyRow = UIColor(red: 0.216, green: 0.286, blue: 0.412, alpha: 1)
 
-    /// 主操作按钮底：开始投屏（取样 #606061）。
-    static let button = UIColor(red: 0.376, green: 0.376, blue: 0.380, alpha: 1) // #606061
+    /// 深蓝卡上的浅蓝主按钮（取样 #ACDEFD）。
+    static let lightBlueButton = UIColor(red: 0.675, green: 0.871, blue: 0.992, alpha: 1)
 
-    /// 主文字（取样 #F7F7F7）。
-    static let textPrimary = UIColor(red: 0.969, green: 0.969, blue: 0.969, alpha: 1)
+    /// 白卡内的淡蓝次按钮。
+    static let paleBlueButton = UIColor(red: 0.863, green: 0.925, blue: 0.973, alpha: 1)
 
-    /// 次级文字 / 状态 / 副文案（灰蓝）。
-    static let textSecondary = UIColor(red: 0.541, green: 0.592, blue: 0.651, alpha: 1) // #8a97a6
+    /// 强调蓝：蓝字、图标底块、链接（取样 #1358AC）。
+    static let accent = UIColor(red: 0.075, green: 0.345, blue: 0.675, alpha: 1)
 
-    /// 强调蓝。
-    static let accent = UIColor(red: 0.039, green: 0.518, blue: 1.000, alpha: 1) // #0a84ff
+    /// 主文字黑。
+    static let textPrimary = UIColor.black
 
-    /// 细分隔线（半透明白）。
-    static let divider = UIColor.white.withAlphaComponent(0.08)
+    /// 副文字灰（取样 #8B8A8D）。
+    static let textSecondary = UIColor(red: 0.545, green: 0.541, blue: 0.553, alpha: 1)
 
-    /// 输入框下划线（取样 #29323B）。
-    static let fieldLine = UIColor(red: 0.161, green: 0.196, blue: 0.231, alpha: 1) // #29323b
+    /// 深蓝卡上的说明文字（白 65%）。
+    static let textOnNavy = UIColor.white.withAlphaComponent(0.66)
 
-    // MARK: - 状态色
+    /// 分隔线（取样 #E5E5EA 系）。
+    static let divider = UIColor(red: 0.898, green: 0.898, blue: 0.918, alpha: 1)
 
-    static let stateIdle     = UIColor(red: 0.541, green: 0.592, blue: 0.651, alpha: 1) // #8a97a6
-    static let stateConnect  = UIColor(red: 1.000, green: 0.620, blue: 0.040, alpha: 1) // #ff9f0a
-    /// 开关与单选选中的青绿（取样 #7DC7C0）。
-    static let stateOnline   = UIColor(red: 0.490, green: 0.780, blue: 0.753, alpha: 1) // #7dc7c0
-    static let stateError    = UIColor(red: 1.000, green: 0.271, blue: 0.227, alpha: 1) // #ff453a
+    /// 状态点青绿。
+    static let stateOnline = UIColor(red: 0.490, green: 0.780, blue: 0.753, alpha: 1)
+    static let stateIdle   = UIColor(red: 0.545, green: 0.541, blue: 0.553, alpha: 1)
 
     // MARK: - 布局
 
-    /// 卡片左右边距。
-    static let side: CGFloat = 16
+    /// 内容左右边距（截图 3x 下约 60px）。
+    static let side: CGFloat = 20
     /// 卡片之间垂直间距。
-    static let cardSpacing: CGFloat = 12
-    /// 卡片圆角。
-    static let cardRadius: CGFloat = 14
-    /// 卡片内部左右留白。
+    static let cardSpacing: CGFloat = 22
+    /// 卡片圆角（截图大圆角）。
+    static let cardRadius: CGFloat = 22
+    /// 卡片内部留白。
     static let cardPadding: CGFloat = 16
-    /// 卡片内小按钮圆角。
-    static let chipRadius: CGFloat = 5
 
     // MARK: - 字体
 
-    static func titleHero() -> UIFont { .systemFont(ofSize: 30, weight: .bold) }
-    static func cardTitle() -> UIFont { .systemFont(ofSize: 17, weight: .bold) }
-    static func rowTitle() -> UIFont { .systemFont(ofSize: 16, weight: .regular) }
+    static func titleHero() -> UIFont { .systemFont(ofSize: 34, weight: .bold) }
+    static func cardTitle() -> UIFont { .systemFont(ofSize: 17, weight: .semibold) }
+    static func rowTitle() -> UIFont { .systemFont(ofSize: 17, weight: .regular) }
     static func subText() -> UIFont { .systemFont(ofSize: 13, weight: .regular) }
-    static func buttonTitle() -> UIFont { .systemFont(ofSize: 15, weight: .regular) }
+    static func bodyText() -> UIFont { .systemFont(ofSize: 15, weight: .regular) }
+    static func buttonTitle() -> UIFont { .systemFont(ofSize: 17, weight: .semibold) }
 }

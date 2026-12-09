@@ -1,104 +1,92 @@
 import Foundation
 
-/// 设置行控件类型。
-enum SettingRowKind: String, Codable {
-    case `switch`      // 开关
-    case picker        // 单选下拉
-    case textField     // 文本输入
-    case button        // 动作按钮
-    case info          // 只读信息行
-    case stepper       // 数值步进
+/// 设置行的控件类型。
+enum SettingRowKind {
+    case navigation   // 可点进行下一页
+    case toggle       // 开关
+    case picker       // 选择（右侧带上下箭头）
+    case value        // 只读数值
+    case action       // 动作
 }
 
-/// 设置页一行。
-struct SettingRow: Codable, Identifiable, Equatable {
-    let id: String
+/// 设置页一行：图标 + 标题 + 右侧详情。
+struct SettingRow {
     let title: String
-    let kind: SettingRowKind
-    /// 占位/默认值；picker 行给出可选项。
-    var value: String?
-    var options: [String]?
-    /// 仅 button 行：动作标识，控制器侧映射到对应处理。
+    /// SF Symbol 名；为空时使用皇冠图标。
+    let icon: String?
+    /// 右侧详情文字。
+    var detail: String?
+    /// 标题下方的第二行说明（用于输出选择页）。
+    var subtitle: String?
+    var kind: SettingRowKind = .navigation
+    /// 仅 toggle 行使用。
+    var isOn: Bool = false
+    /// 动作标识。
     var action: String?
 }
 
-/// 设置分组。
-struct SettingsSection: Codable, Identifiable, Equatable {
+struct SettingsSection {
     let title: String
     var rows: [SettingRow]
-    var id: String { title }
 }
 
-/// 参考包设置页全量分组与控件清单（结构级对齐，见 REFERENCE_LAYOUT.md 第 3 节）。
-/// 具体取值与 `ReceiverConfiguration` 对应；本模型只描述页面结构，不绑定私有接口。
+/// 设置页结构，对齐参考包（test-evidence/app-settings.png）三组。
 enum SettingsModel {
 
-    /// 设置分组，按参考包页面顺序排列。
-    static let referenceSections: [SettingsSection] = [
-        SettingsSection(title: "连接与输出", rows: [
-            SettingRow(id: "output", title: "当前输出", kind: .picker,
-                       options: ["本机 CarPlay", "浏览器", "CarLife", "AirPlay", "CarLink 中继", "iPad 接收屏"]),
-            SettingRow(id: "sound", title: "声音输出", kind: .picker,
-                       options: ["由 iPhone 输出", "由接收设备播放", "随画面传输（Wi-Fi）"]),
-            SettingRow(id: "wifiAudio", title: "Wi-Fi 伴音", kind: .switch, value: "true"),
-        ]),
-        SettingsSection(title: "输出设置 · 画面规格", rows: [
-            SettingRow(id: "resolution", title: "分辨率", kind: .picker,
-                       options: ["480P", "720P", "1080P", "2K", "4K"]),
-            SettingRow(id: "fps", title: "帧率", kind: .picker,
-                       options: ["30", "35", "40", "45", "50", "55", "60"]),
-            SettingRow(id: "codec", title: "视频编码", kind: .picker,
-                       options: ["H.264", "H.265", "JPEG"]),
-            SettingRow(id: "performance", title: "浏览器性能", kind: .picker,
-                       options: ["自动", "质量优先", "速度优先"]),
-            SettingRow(id: "orientation", title: "方向", kind: .picker,
-                       options: ["横屏", "竖屏", "左舵", "右舵"]),
-            SettingRow(id: "aspectRatio", title: "画面比例", kind: .picker),
-            SettingRow(id: "iconSize", title: "图标大小", kind: .picker,
-                       options: ["较小", "默认", "大"]),
-            SettingRow(id: "hardwareDecode", title: "硬件解码", kind: .switch, value: "true"),
-        ]),
-        SettingsSection(title: "后台与画中画", rows: [
-            SettingRow(id: "pictureInPicture", title: "画中画", kind: .switch, value: "true"),
-            SettingRow(id: "keepAliveLock", title: "锁屏与后台继续运行", kind: .switch, value: "true"),
-            SettingRow(id: "leaveBehavior", title: "离开 App 时", kind: .picker,
-                       options: ["继续运行", "自动开启画中画", "停止 CarPlay"]),
-        ]),
-        SettingsSection(title: "Wi-Fi 与网络", rows: [
-            SettingRow(id: "wifiPreset", title: "Wi-Fi 预设", kind: .picker),
-            SettingRow(id: "addWifi", title: "添加 Wi-Fi", kind: .button, action: "add-wifi"),
-            SettingRow(id: "editWifi", title: "编辑当前预设", kind: .button, action: "edit-wifi"),
-            SettingRow(id: "channel", title: "兼容信道", kind: .stepper, value: "36"),
-            SettingRow(id: "readCurrentWifi", title: "读取当前 Wi-Fi", kind: .button, action: "read-wifi"),
-        ]),
-        SettingsSection(title: "地址与证书", rows: [
-            SettingRow(id: "httpPort", title: "HTTP 端口", kind: .textField, value: "9888"),
-            SettingRow(id: "httpsPort", title: "HTTPS 端口", kind: .textField, value: "9889"),
-            SettingRow(id: "httpsMode", title: "HTTPS 模式", kind: .picker,
-                       options: ["HTTP 兼容", "HTTPS 低延迟", "自动（随帧率）"]),
-            SettingRow(id: "domain", title: "DuckDNS 域名", kind: .textField),
-            SettingRow(id: "token", title: "Token", kind: .textField),
-            SettingRow(id: "importP12", title: "导入 P12 证书", kind: .button, action: "import-p12"),
-            SettingRow(id: "rootCertSHA", title: "HTTPS 根证书 SHA-256", kind: .info),
-        ]),
-        SettingsSection(title: "车辆配对", rows: [
-            SettingRow(id: "scan", title: "扫描附近车辆", kind: .button, action: "scan"),
-            SettingRow(id: "paired", title: "已配对车辆", kind: .picker),
-            SettingRow(id: "pairSetup", title: "建立本机配对", kind: .button, action: "pair-setup"),
-            SettingRow(id: "deletePair", title: "删除本机配对记录", kind: .button, action: "delete-pair"),
-        ]),
-        SettingsSection(title: "诊断与实验", rows: [
-            SettingRow(id: "log", title: "日志", kind: .button, action: "view-log"),
-            SettingRow(id: "stats", title: "统计预览", kind: .button, action: "view-stats"),
-            SettingRow(id: "testTransport", title: "测试本机传输能力", kind: .button, action: "test-transport"),
-            SettingRow(id: "experimental", title: "实验性功能", kind: .switch, value: "false"),
-        ]),
-        SettingsSection(title: "关于", rows: [
-            SettingRow(id: "version", title: "版本信息", kind: .info),
-            SettingRow(id: "github", title: "GitHub 项目", kind: .button, action: "open-github"),
-            SettingRow(id: "checkUpdate", title: "检查更新", kind: .button, action: "check-update"),
-            SettingRow(id: "feedback", title: "反馈与建议", kind: .button, action: "feedback"),
-            SettingRow(id: "donate", title: "支持致谢", kind: .button, action: "donate"),
-        ]),
-    ]
+    static func sections(outputName: String, wifiPreset: String?) -> [SettingsSection] {
+        [
+            SettingsSection(title: "设备与网络", rows: [
+                SettingRow(title: "投屏输出", icon: "arrow.up.forward.square", detail: outputName, kind: .navigation, action: "output"),
+                SettingRow(title: "连接参数", icon: "slider.horizontal.3", detail: nil, kind: .navigation, action: "params"),
+                SettingRow(title: "Wi-Fi 预设", icon: "wifi", detail: wifiPreset ?? "未选择", kind: .navigation, action: "wifi-preset"),
+                SettingRow(title: "Wi-Fi 与网络", icon: "globe", detail: nil, kind: .navigation, action: "network"),
+            ]),
+            SettingsSection(title: "播放与后台", rows: [
+                SettingRow(title: "锁屏与后台继续运行", icon: "lock.fill", detail: nil, kind: .toggle, isOn: true, action: "background"),
+                SettingRow(title: "画中画开启时机", icon: "rectangle.on.rectangle", detail: "离开 App 时", kind: .picker, action: "pip"),
+                SettingRow(title: "高级设置", icon: "ellipsis.circle", detail: nil, kind: .navigation, action: "advanced"),
+            ]),
+            SettingsSection(title: "MY CARPLAY", rows: [
+                SettingRow(title: "使用说明", icon: "book.fill", detail: nil, kind: .navigation, action: "help"),
+                SettingRow(title: "邮件反馈", icon: "envelope.fill", detail: nil, kind: .navigation, action: "mail"),
+                SettingRow(title: "关于", icon: "info.circle.fill", detail: nil, kind: .navigation, action: "about"),
+            ]),
+        ]
+    }
+}
+
+/// 投屏输出可选通道，对齐参考包 app-output.png 四项。
+enum OutputChoice: String, CaseIterable {
+    case crownRelay
+    case carLife
+    case browser
+    case airPlay
+
+    var title: String {
+        switch self {
+        case .crownRelay: return AppBrand.vehicleName
+        case .carLife:    return "CarLife"
+        case .browser:    return "浏览器"
+        case .airPlay:    return "AirPlay"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .crownRelay: return AppBrand.vehicleSubtitle
+        case .carLife:    return "支持 CarLife 的车机"
+        case .browser:    return "通过同一网络中的浏览器播放"
+        case .airPlay:    return "通过 AirPlay 接收设备播放"
+        }
+    }
+
+    /// SF Symbol；crownRelay 用皇冠位图。
+    var icon: String? {
+        switch self {
+        case .crownRelay: return nil
+        case .carLife:    return "car.fill"
+        case .browser:    return "globe"
+        case .airPlay:    return "airplayvideo"
+        }
+    }
 }
