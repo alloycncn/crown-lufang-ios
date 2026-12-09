@@ -196,7 +196,7 @@ final class MirrorServer: NSObject {
                 }
                 return
             }
-            guard type == .video, let sample = sample else { return }
+            guard type == .video else { return }
             self.encode(sample)
         } completionHandler: { [weak self] error in
             DispatchQueue.main.async {
