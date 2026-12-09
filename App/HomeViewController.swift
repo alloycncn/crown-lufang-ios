@@ -26,15 +26,31 @@ final class HomeViewController: UIViewController {
     private var startButton: UIButton!
     private let startTitleTag = 900
 
+    /// 输出卡里的 Wi-Fi 预设标题，保存预设后回来需要刷文案。
+    private var wifiPresetLabel: UILabel?
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.background
         buildLayout()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(handlePresetChanged), object: nil)
+    }
+
+    @objc private func handlePresetChanged() {
+        refreshWifiPreset()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: animated)
+        refreshWifiPreset()
+    }
+
+    private func refreshWifiPreset() {
+        let name = WiFiPresetStore.displayName
+        wifiPresetLabel?.text = name ?? "尚未设置 Wi-Fi 预设"
+        wifiPresetLabel?.textColor = name == nil ? Theme.textPrimary : Theme.accent
     }
 
     private func buildLayout() {
@@ -288,9 +304,14 @@ final class HomeViewController: UIViewController {
         line.translatesAutoresizingMaskIntoConstraints = false
 
         let noPreset = UILabel()
-        noPreset.text = "尚未设置 Wi-Fi 预设"
+        noPreset.text = WiFiPresetStore.displayName ?? "尚未设置 Wi-Fi 预设"
         noPreset.font = Theme.cardTitle()
-        noPreset.textColor = Theme.textPrimary
+        noPreset.textColor = WiFiPresetStore.displayName == nil ? Theme.textPrimary : Theme.accent
+        noPreset.translatesAutoresizingMaskIntoConstraints = false
+        wifiPresetLabel = noPreset
+        noPreset.tagAction = { [weak self] in self?.openAddWiFi() }
+        noPreset.isUserInteractionEnabled = true
+        noPreset.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapRow(_:))))
 
         let wifiIcon = UIImageView(image: UIImage(systemName: "wifi"))
         wifiIcon.tintColor = Theme.accent
@@ -305,6 +326,8 @@ final class HomeViewController: UIViewController {
         wifiText.translatesAutoresizingMaskIntoConstraints = false
 
         let wifiRow = UIView()
+        wifiRow.tagAction = { [weak self] in self?.openAddWiFi() }
+        wifiRow.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapRow(_:))))
         wifiRow.addSubview(wifiIcon)
         wifiRow.addSubview(wifiText)
         NSLayoutConstraint.activate([
@@ -466,6 +489,12 @@ final class HomeViewController: UIViewController {
 
     private func openOutputPicker() {
         let nav = UINavigationController(rootViewController: OutputPickerController())
+        nav.modalPresentationStyle = .pageSheet
+        present(nav, animated: true)
+    }
+
+    private func openAddWiFi() {
+        let nav = UINavigationController(rootViewController: AddWiFiController())
         nav.modalPresentationStyle = .pageSheet
         present(nav, animated: true)
     }

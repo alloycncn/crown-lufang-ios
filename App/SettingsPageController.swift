@@ -34,8 +34,13 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
     private func reloadModel() {
         sections = SettingsModel.sections(
             outputName: OutputChoice.crownRelay.title,
-            wifiPreset: nil)
+            wifiPreset: WiFiPresetStore.displayName)
         tableView.reloadData()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if !sections.isEmpty { reloadModel() }
     }
 
     @objc private func close() {
@@ -88,6 +93,8 @@ final class SettingsPageController: UIViewController, UITableViewDataSource, UIT
             push(OutputPickerController())
         case "params":
             push(OutputSettingsController())
+        case "wifi-preset":
+            push(AddWiFiController())
         case "pip":
             presentPicker(title: "画中画开启时机", options: ["离开 App 时", "立即开启", "不开启"]) { [weak self] value in
                 self?.pipTiming = value
