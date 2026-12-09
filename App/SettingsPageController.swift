@@ -165,8 +165,8 @@ class SettingsPageController: UIViewController, UITableViewDataSource, UITableVi
     // MARK: - 控件交互
 
     @objc private func switchChanged(_ sender: UISwitch) {
-        let (section, row) = rowIndex(forTag: sender.tag)
-        let row = sections[section].rows[row]
+        let (sectionIdx, rowIdx) = rowIndex(forTag: sender.tag)
+        let row = sections[sectionIdx].rows[rowIdx]
         if row.id == "wifiAudio" {
             config.audioEnabled = sender.isOn
         } else {
