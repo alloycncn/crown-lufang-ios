@@ -19,6 +19,9 @@ enum Theme {
     /// 主操作按钮底。
     static let button = UIColor(red: 0.173, green: 0.212, blue: 0.267, alpha: 1) // #2c3644
 
+    /// 卡片内小按钮（复制/连接/重试）底。
+    static let chip = UIColor(red: 0.227, green: 0.259, blue: 0.302, alpha: 1) // #3a424d
+
     /// 主文字。
     static let textPrimary = UIColor(red: 1.0, green: 1.0, blue: 1.0, alpha: 1)
 
@@ -36,7 +39,7 @@ enum Theme {
     static let stateIdle     = UIColor(red: 0.541, green: 0.592, blue: 0.651, alpha: 1) // #8a97a6
     static let stateConnect  = UIColor(red: 1.000, green: 0.620, blue: 0.040, alpha: 1) // #ff9f0a
     static let stateOnline   = UIColor(red: 0.190, green: 0.810, blue: 0.350, alpha: 1) // #30d158
-    static let stateError    = UIColor(red: 0.250, green: 0.250, blue: 0.230, alpha: 1) // #ff453a
+    static let stateError    = UIColor(red: 1.000, green: 0.271, blue: 0.227, alpha: 1) // #ff453a
 
     // MARK: - 布局
 

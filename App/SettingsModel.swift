@@ -1,26 +1,5 @@
 import Foundation
 
-/// 主页连接卡片（对齐参考包主页二进制属性名，见 REFERENCE_LAYOUT.md 第 2 节）。
-enum HomeCard: String, Codable, CaseIterable, Identifiable {
-    case browser      // 浏览器接收页：地址、观看人数、复制、HTTPS 证书行
-    case carLife      // CarLife 连接：车机 IP、状态
-    case airPlay      // AirPlay 连接（实验）：设备选择、重试、状态
-    case carLinkRelay // CarLink 中继：中继 IPv4、状态
-    case ipadReceiver // iPad / 另一台接收屏：接收端选择
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .browser:      return "浏览器接收页"
-        case .carLife:      return "CarLife 连接"
-        case .airPlay:      return "AirPlay 连接（实验）"
-        case .carLinkRelay: return "CarLink 中继"
-        case .ipadReceiver: return "iPad 接收屏"
-        }
-    }
-}
-
 /// 设置行控件类型。
 enum SettingRowKind: String, Codable {
     case `switch`      // 开关
@@ -53,9 +32,6 @@ struct SettingsSection: Codable, Identifiable, Equatable {
 /// 参考包设置页全量分组与控件清单（结构级对齐，见 REFERENCE_LAYOUT.md 第 3 节）。
 /// 具体取值与 `ReceiverConfiguration` 对应；本模型只描述页面结构，不绑定私有接口。
 enum SettingsModel {
-
-    /// 主页卡片顺序。
-    static let homeCards: [HomeCard] = [.browser, .carLife, .airPlay, .carLinkRelay, .ipadReceiver]
 
     /// 设置分组，按参考包页面顺序排列。
     static let referenceSections: [SettingsSection] = [
