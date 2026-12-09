@@ -265,12 +265,13 @@ final class MirrorServer: NSObject {
         guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return nil }
         defer { freeifaddrs(ifaddr) }
         for ptr in sequence(first: first, next: { $0.pointee.ifa_next }) {
-            let family = ptr.pointee.ifa_addr.pointee.sa_family
+            guard let addr = ptr.pointee.ifa_addr else { continue }
+            let family = addr.pointee.sa_family
             if family != UInt8(AF_INET) { continue }
             let name = String(cString: ptr.pointee.ifa_name)
             if name != "en0" && name != "pdp_ip0" { continue }
             var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-            if getnameinfo(ptr.pointee.ifa_addr, socklen_t(ptr.pointee.ifa_addr.pointee.sa_len),
+            if getnameinfo(addr, socklen_t(addr.pointee.sa_len),
                            &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 {
                 address = String(cString: host)
                 if name == "en0" { break }
@@ -325,7 +326,10 @@ final class ClientLink {
         conn.send(content: data, contentContext: ctx, isComplete: true, completion: .contentProcessed { _ in })
     }
 
-    func cancel() { conn.cancel() }
+    func cancel() {
+        lock.lock(); pending = 0; lock.unlock()
+        conn.cancel()
+    }
 }
 
 // MARK: - H.264 编码（VideoToolbox）
