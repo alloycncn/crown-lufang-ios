@@ -47,20 +47,22 @@ extension ReceiverOutput {
 
 /// 输出分辨率档位。顺序即 resolutionIndex。
 /// 车机端永远是全屏显示，低分辨率只是降低编码像素量、换取帧率，不改变铺满行为。
+/// 车机物理屏是 1920×720（12.3 英寸，比例 2.667）；带系统栏时可用区只有 1908×672，
+/// 那是被状态栏吃掉后的值，不是屏。所有档位都必须守 2.667 比例，否则全屏拉伸会变形。
 enum ResolutionChoice: Int, Codable, CaseIterable {
     case auto = 0        // 自动：读车机上报的原生分辨率
-    case native = 1      // 车机原生 1908×672
-    case half = 2        // 半分辨率 954×336（同比例，全屏拉伸无损）
-    case standard = 3    // 标准 1280×720
-    case compat = 4      // 兼容 800×448
+    case native = 1      // 车机原生 1920×720（真全屏）
+    case standard = 2    // 3/4 尺寸 1440×540
+    case half = 3        // 半分辨率 960×360
+    case compat = 4      // 兼容 640×240
 
     var title: String {
         switch self {
         case .auto:     return "自动适配"
-        case .native:   return "原生 · 1908×672"
-        case .half:     return "半分辨率 · 954×336"
-        case .standard: return "标准 · 1280×720"
-        case .compat:   return "兼容 · 800×448"
+        case .native:   return "原生 · 1920×720"
+        case .standard: return "标准 · 1440×540"
+        case .half:     return "半分辨率 · 960×360"
+        case .compat:   return "兼容 · 640×240"
         }
     }
 
@@ -68,10 +70,10 @@ enum ResolutionChoice: Int, Codable, CaseIterable {
     var size: (width: Int, height: Int)? {
         switch self {
         case .auto:     return nil
-        case .native:   return (1908, 672)
-        case .half:     return (954, 336)
-        case .standard: return (1280, 720)
-        case .compat:   return (800, 448)
+        case .native:   return (1920, 720)
+        case .standard: return (1440, 540)
+        case .half:     return (960, 360)
+        case .compat:   return (640, 240)
         }
     }
 
@@ -80,9 +82,9 @@ enum ResolutionChoice: Int, Codable, CaseIterable {
         switch self {
         case .auto:     return "跟车机"
         case .native:   return "100%"
+        case .standard: return "56%"
         case .half:     return "25%"
-        case .standard: return "50%"
-        case .compat:   return "22%"
+        case .compat:   return "11%"
         }
     }
 }
