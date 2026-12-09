@@ -13,6 +13,8 @@ jobs:
     name: Archive & package unsigned IPA
     runs-on: macos-15-intel
     timeout-minutes: 30
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -62,3 +64,17 @@ jobs:
           name: CrownLufang-unsigned-ipa
           path: build/CrownLufang-unsigned.ipa
           retention-days: 14
+
+      # 本机无法访问 artifacts 下载域名（blob 被重置），改用分支回传：git 通道可用。
+      - name: Publish IPA to branch ipa-out
+        run: |
+          set -euo pipefail
+          SRC_COMMIT="$(git rev-parse --short HEAD)"
+          cp build/CrownLufang-unsigned.ipa .
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ipa-out-tmp
+          git rm -r --cached . > /dev/null 2>&1 || true
+          git add -f CrownLufang-unsigned.ipa
+          git commit -m "ipa from ${SRC_COMMIT}"
+          git push -f origin ipa-out-tmp:ipa-out
