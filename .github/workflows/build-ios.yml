@@ -37,7 +37,10 @@ jobs:
         run: xcodegen generate
 
       - name: Archive (unsigned, no code signing)
+        id: archive
+        continue-on-error: true
         run: |
+          set -o pipefail
           xcodebuild archive \
             -scheme CrownLufang \
             -destination 'generic/platform=iOS' \
@@ -45,7 +48,24 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_ENTITLEMENTS=""
+            CODE_SIGN_ENTITLEMENTS="" 2>&1 | tee archive.log
+          exit ${PIPESTATUS[0]:-0}
+
+      - name: Report archive errors to branch
+        if: steps.archive.outcome == 'failure'
+        run: |
+          set -uo pipefail
+          grep -E "error:|fatal error:" archive.log | sort -u > errors.txt || true
+          if [ ! -s errors.txt ]; then tail -n 200 archive.log > errors.txt; fi
+          head -n 40 errors.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan log-out-tmp
+          git rm -r --cached . > /dev/null 2>&1 || true
+          git add -f errors.txt archive.log
+          git commit -m "archive errors"
+          git push -f origin log-out-tmp:build-log
+          exit 1
 
       - name: Package unsigned IPA (Payload layout)
         run: |
