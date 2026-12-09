@@ -468,10 +468,15 @@ final class HomeViewController: UIViewController {
                 self.state = running ? .connected : .idle
                 self.refreshStatus()
                 self.statusDetailLabel?.text = text
+                if running, !(self.presentedViewController is CarPlayHomeController) {
+                    let cp = CarPlayHomeController()
+                    self.present(cp, animated: true)
+                }
             }
             server.onTouch = { x, y, action in
-                // iOS 不允许跨 App 注入触摸；这里只把车机点位记录到调试日志。
-                NSLog("mirror: touch \(action) x=\(x) y=\(y)")
+                DispatchQueue.main.async {
+                    CarPlayHomeController.shared?.remoteTouch(x, y, action)
+                }
             }
             server.start()
         case .connecting:
