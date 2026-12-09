@@ -69,6 +69,8 @@ struct ReceiverConfiguration: Codable, Equatable {
     var showTouches: Bool
     /// 浏览器音频是否开启。
     var audioEnabled: Bool
+    /// 兼容信道（Wi-Fi 信道步进值）。
+    var channel: Int
 
     /// HTTP 端口；HTTPS 端口留空表示未开启。
     var httpPort: Int?
@@ -88,6 +90,7 @@ struct ReceiverConfiguration: Codable, Equatable {
         sound: .receiver,
         showTouches: false,
         audioEnabled: true,
+        channel: 36,
         httpPort: 9888,
         httpsPort: 9889,
         domain: nil
