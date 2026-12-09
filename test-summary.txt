@@ -1,0 +1,11 @@
+Test Case '-[CrownLufangTests.MirrorPipelineTests testEncoderEmitsAnnexBWithKeyFrame]' started.
+Test Case '-[CrownLufangTests.MirrorPipelineTests testEncoderEmitsAnnexBWithKeyFrame]' passed (0.749 seconds).
+Test Case '-[CrownLufangTests.MirrorPipelineTests testTouchParsing]' started.
+2026-12-09 15:40:44.732126+0000 CrownLufang[5433:23319] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+Test Case '-[CrownLufangTests.MirrorPipelineTests testTouchParsing]' passed (2.029 seconds).
+Test Case '-[CrownLufangTests.MirrorPipelineTests testWebSocketReadyHandshake]' started.
+2026-12-09 15:40:46.731289+0000 CrownLufang[5433:23320] [] nw_listener_socket_inbox_create_socket setsockopt SO_NECP_LISTENUUID failed [2: No such file or directory]
+Test Case '-[CrownLufangTests.MirrorPipelineTests testWebSocketReadyHandshake]' passed (1.606 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 4.384 (4.386) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 4.384 (4.388) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 4.384 (4.394) seconds
