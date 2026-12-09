@@ -23,6 +23,7 @@ final class HomeViewController: UIViewController {
 
     private var statusDot: UIView!
     private var statusLabel: UILabel!
+    private var statusDetailLabel: UILabel?
     private var startButton: UIButton!
     private let startTitleTag = 900
 
@@ -211,6 +212,13 @@ final class HomeViewController: UIViewController {
             label.trailingAnchor.constraint(lessThanOrEqualTo: row.trailingAnchor, constant: -16)
         ])
 
+        let detail = UILabel()
+        detail.text = ""
+        detail.font = Theme.bodyText()
+        detail.textColor = Theme.textOnNavy
+        detail.numberOfLines = 0
+        statusDetailLabel = detail
+
         let button = UIButton(type: .system)
         button.backgroundColor = Theme.lightBlueButton
         button.layer.cornerRadius = 12
@@ -244,7 +252,7 @@ final class HomeViewController: UIViewController {
             buttonTitle.centerXAnchor.constraint(equalTo: button.centerXAnchor, constant: 12)
         ])
 
-        let col = UIStackView(arrangedSubviews: [caption, row, button])
+        let col = UIStackView(arrangedSubviews: [caption, row, detail, button])
         col.axis = .vertical
         col.spacing = 14
         col.translatesAutoresizingMaskIntoConstraints = false
@@ -449,20 +457,30 @@ final class HomeViewController: UIViewController {
     }
 
     @objc private func toggleSession() {
+        let server = MirrorServer.shared
         switch state {
         case .idle:
             state = .connecting
             refreshStatus()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
+            statusDetailLabel?.text = "正在启动监听与屏幕采集"
+            server.onState = { [weak self] running, text in
                 guard let self = self else { return }
-                self.state = .connected
+                self.state = running ? .connected : .idle
                 self.refreshStatus()
+                self.statusDetailLabel?.text = text
             }
+            server.onTouch = { x, y, action in
+                // iOS 不允许跨 App 注入触摸；这里只把车机点位记录到调试日志。
+                NSLog("mirror: touch \(action) x=\(x) y=\(y)")
+            }
+            server.start()
         case .connecting:
             break
         case .connected, .error:
+            server.stop()
             state = .idle
             refreshStatus()
+            statusDetailLabel?.text = "已停止"
         }
     }
 
