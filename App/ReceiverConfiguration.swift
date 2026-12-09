@@ -45,13 +45,55 @@ extension ReceiverOutput {
     }
 }
 
+/// 输出分辨率档位。顺序即 resolutionIndex。
+/// 车机端永远是全屏显示，低分辨率只是降低编码像素量、换取帧率，不改变铺满行为。
+enum ResolutionChoice: Int, Codable, CaseIterable {
+    case auto = 0        // 自动：读车机上报的原生分辨率
+    case native = 1      // 车机原生 1908×672
+    case half = 2        // 半分辨率 954×336（同比例，全屏拉伸无损）
+    case standard = 3    // 标准 1280×720
+    case compat = 4      // 兼容 800×448
+
+    var title: String {
+        switch self {
+        case .auto:     return "自动适配"
+        case .native:   return "原生 · 1908×672"
+        case .half:     return "半分辨率 · 954×336"
+        case .standard: return "标准 · 1280×720"
+        case .compat:   return "兼容 · 800×448"
+        }
+    }
+
+    /// 固定档位对应的宽高；auto 返回 nil，表示由车机上报值决定。
+    var size: (width: Int, height: Int)? {
+        switch self {
+        case .auto:     return nil
+        case .native:   return (1908, 672)
+        case .half:     return (954, 336)
+        case .standard: return (1280, 720)
+        case .compat:   return (800, 448)
+        }
+    }
+
+    /// 档位相对原生分辨率的像素占比，用于设置页提示码率需求。
+    var pixelScaleText: String {
+        switch self {
+        case .auto:     return "跟车机"
+        case .native:   return "100%"
+        case .half:     return "25%"
+        case .standard: return "50%"
+        case .compat:   return "22%"
+        }
+    }
+}
+
 /// 一次 CarPlay 会话的输出规格与接收端配置。
 struct ReceiverConfiguration: Codable, Equatable {
     /// 当前输出通道。
     var output: ReceiverOutput
-    /// 分辨率档位索引（对应参考 resolutionControl）。
+    /// 分辨率档位（ResolutionChoice 的 rawValue）。
     var resolutionIndex: Int
-    /// 目标帧率：合法区间 30…60，步进 5；自动档由接收端能力决定。
+    /// 目标帧率：0 表示自动（由车机端能力决定）；固定档 30 或 60。
     var fps: Int
     /// 视频编码。
     var codec: VideoCodec
@@ -80,7 +122,7 @@ struct ReceiverConfiguration: Codable, Equatable {
 
     static let `default` = ReceiverConfiguration(
         output: .browser,
-        resolutionIndex: 1,          // 默认 720P
+        resolutionIndex: ResolutionChoice.auto.rawValue,
         fps: 30,
         codec: .h264,
         performance: .auto,

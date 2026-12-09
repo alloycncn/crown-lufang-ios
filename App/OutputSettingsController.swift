@@ -7,12 +7,26 @@ final class OutputSettingsController: UIViewController, UITableViewDataSource, U
 
     private var tableView: UITableView!
 
-    private var connectMode = "手机连车机 Wi-Fi"
-    private var carIP = "192.168.43.1"
-    private var resolution = "兼容 · 800×448"
+    /// 输出配置：分辨率与帧率都会持久化，并在与车机协商时作为手机端意愿下发。
+    private var config = ConfigStore.load()
+
+    private var connectMode: String {
+        get { UserDefaults.standard.string(forKey: "crownlufang.connectMode") ?? "手机连车机 Wi-Fi" }
+        set { UserDefaults.standard.set(newValue, forKey: "crownlufang.connectMode") }
+    }
+    private var carIP: String {
+        get { UserDefaults.standard.string(forKey: "crownlufang.carIP") ?? "192.168.43.1" }
+        set { UserDefaults.standard.set(newValue, forKey: "crownlufang.carIP") }
+    }
     private var roundedCorners = false
     private var dockLayout = "标准"
-    private var frameRate = "自适应 30/60 FPS"
+
+    private var resolution: String {
+        (ResolutionChoice(rawValue: config.resolutionIndex) ?? .auto).title
+    }
+    private var frameRate: String {
+        config.fps == 0 ? "自动（车机决定）" : "固定 \(config.fps) FPS"
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -37,7 +51,7 @@ final class OutputSettingsController: UIViewController, UITableViewDataSource, U
                 SettingRow(title: "车机 IP 地址", icon: nil, detail: carIP, kind: .value, action: "ip"),
                 SettingRow(title: "等待启动 CarPlay", icon: "slider.horizontal.3", detail: nil, kind: .value),
             ]),
-            ("车机画面", "自动适配读取车机尺寸，首次可能短暂重连。若车机上报 1908×672，自动适配会用 1904×672。自适应帧率静止 30 FPS、触控最高 60 FPS。", [
+            ("车机画面", "车机端始终全屏显示：降低分辨率只减少编码像素、换取更高帧率，不会留黑边。分辨率与帧率由两端协商，车机端的选择优先；出画帧率持续不足时自动降到 30 FPS。", [
                 SettingRow(title: "画面尺寸", icon: "rectangle.compress.vertical", detail: resolution, kind: .picker, action: "size"),
                 SettingRow(title: "画面圆角", icon: "rectangle.roundedbottom", detail: nil, kind: .toggle, isOn: roundedCorners, action: "corner"),
                 SettingRow(title: "Dock 布局", icon: "rectangle.split.3x1", detail: dockLayout, kind: .picker, action: "dock"),
@@ -91,16 +105,34 @@ final class OutputSettingsController: UIViewController, UITableViewDataSource, U
         case "mode":
             pick(title: "连接方式", options: ["手机连车机 Wi-Fi", "车机连手机热点（实验）"], current: connectMode) { self.connectMode = $0 }
         case "size":
-            pick(title: "画面尺寸", options: ["兼容 · 800×448", "标准 · 1280×720", "高清 · 1920×720", "自动适配"], current: resolution) { self.resolution = $0 }
+            pick(title: "画面尺寸", options: ResolutionChoice.allCases.map { $0.title }, current: resolution) { [weak self] option in
+                guard let self = self,
+                      let choice = ResolutionChoice.allCases.first(where: { $0.title == option }) else { return }
+                self.config.resolutionIndex = choice.rawValue
+                self.saveConfig()
+            }
         case "dock":
             pick(title: "Dock 布局", options: ["标准", "紧凑", "隐藏"], current: dockLayout) { self.dockLayout = $0 }
         case "fps":
-            pick(title: "目标帧率", options: ["自适应 30/60 FPS", "固定 30 FPS", "固定 60 FPS"], current: frameRate) { self.frameRate = $0 }
+            pick(title: "目标帧率", options: ["自动（车机决定）", "固定 30 FPS", "固定 60 FPS"], current: frameRate) { [weak self] option in
+                guard let self = self else { return }
+                switch option {
+                case "固定 30 FPS": self.config.fps = 30
+                case "固定 60 FPS": self.config.fps = 60
+                default:            self.config.fps = 0
+                }
+                self.saveConfig()
+            }
         case "ip":
             editIP()
         default:
             break
         }
+    }
+
+    private func saveConfig() {
+        ConfigStore.save(config)
+        tableView.reloadData()
     }
 
     private func pick(title: String, options: [String], current: String, done: @escaping (String) -> Void) {
