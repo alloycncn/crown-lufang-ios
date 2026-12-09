@@ -54,7 +54,6 @@ final class CarAppButton: UIControl {
             iconBox.centerXAnchor.constraint(equalTo: centerXAnchor),
             iconBox.widthAnchor.constraint(equalTo: iconBox.heightAnchor),
             iconBox.heightAnchor.constraint(equalTo: heightAnchor, multiplier: 0.6),
-            iconBox.heightAnchor.constraint(lessThanOrEqualToConstant: 64),
 
             iconView.centerXAnchor.constraint(equalTo: iconBox.centerXAnchor),
             iconView.centerYAnchor.constraint(equalTo: iconBox.centerYAnchor),
@@ -262,7 +261,9 @@ final class CarPlayPageCell: UICollectionViewCell {
         var best = 0
         var bestDist = CGFloat.greatestFiniteMagnitude
         for (i, b) in buttons.enumerated() where !b.isHidden {
-            let d = hypot(b.frame.midX - point.x, b.frame.midY - point.y)
+            let dx = b.frame.midX - point.x
+            let dy = b.frame.midY - point.y
+            let d = dx * dx + dy * dy
             if d < bestDist {
                 bestDist = d
                 best = i
@@ -294,6 +295,7 @@ final class CarPlayHomeController: UIViewController {
     private var rows = 2
     private var idleTimer: Timer?
     private var isBlackout = false
+    private var savedBrightness: CGFloat = -1
 
     private var remoteStart: CGPoint?
     private var remoteLast: CGPoint?
@@ -361,6 +363,7 @@ final class CarPlayHomeController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         UIApplication.shared.isIdleTimerDisabled = true
+        if savedBrightness < 0 { savedBrightness = UIScreen.main.brightness }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -374,7 +377,17 @@ final class CarPlayHomeController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         idleTimer?.invalidate()
-        UIScreen.main.brightness = 0.6
+        if savedBrightness >= 0 {
+            UIScreen.main.brightness = savedBrightness
+            savedBrightness = -1
+        }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed, CarPlayHomeController.shared === self {
+            CarPlayHomeController.shared = nil
+        }
     }
 
     deinit {
@@ -660,8 +673,12 @@ final class CarPlayHomeController: UIViewController {
             }
             remoteLast = pt
         case "up":
-            if let start = remoteStart, hypot(pt.x - start.x, pt.y - start.y) < 24 {
-                handleRemoteTap(at: pt)
+            if let start = remoteStart {
+                let ddx = pt.x - start.x
+                let ddy = pt.y - start.y
+                if ddx * ddx + ddy * ddy < 24 * 24 {
+                    handleRemoteTap(at: pt)
+                }
             }
             remoteStart = nil
             remoteLast = nil
