@@ -31,6 +31,20 @@ enum Orientation: String, Codable, CaseIterable {
     case portrait, landscapeLeft, landscapeRight, portraitUpsideDown
 }
 
+extension ReceiverOutput {
+    /// 主页状态行 / 设置页展示用中文名。
+    var title: String {
+        switch self {
+        case .localCarPlay: return "本机 CarPlay"
+        case .browser:      return "浏览器"
+        case .carLife:      return "CarLife"
+        case .airPlay:      return "AirPlay"
+        case .carLinkRelay: return "CarLink 中继"
+        case .ipadReceiver: return "iPad 接收屏"
+        }
+    }
+}
+
 /// 一次 CarPlay 会话的输出规格与接收端配置。
 struct ReceiverConfiguration: Codable, Equatable {
     /// 当前输出通道。

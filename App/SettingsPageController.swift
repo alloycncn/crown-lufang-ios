@@ -11,16 +11,24 @@ class SettingsPageController: UIViewController, UITableViewDataSource, UITableVi
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        view.overrideUserInterfaceStyle = .dark
         title = AppBrand.displayName + " · 设置"
-        view.backgroundColor = UIColor(red: 0.02, green: 0.03, blue: 0.04, alpha: 1)
+        view.backgroundColor = Theme.background
 
         tableView = UITableView(frame: view.bounds, style: .insetGrouped)
         tableView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         tableView.dataSource = self
         tableView.delegate = self
+        tableView.backgroundColor = .clear
+        tableView.separatorColor = Theme.divider
         view.addSubview(tableView)
 
         // TODO: 注册自定义单元格（开关行 / 选择行 / 输入行 / 动作行）。
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        navigationController?.setNavigationBarHidden(false, animated: animated)
     }
 
     // MARK: - UITableViewDataSource
@@ -38,12 +46,22 @@ class SettingsPageController: UIViewController, UITableViewDataSource, UITableVi
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let row = sections[indexPath.section].rows[indexPath.row]
         let cell = UITableViewCell(style: .value1, reuseIdentifier: "row")
+        cell.backgroundColor = Theme.card
+        cell.contentView.backgroundColor = Theme.card
         cell.textLabel?.text = row.title
+        cell.textLabel?.textColor = Theme.textPrimary
         cell.detailTextLabel?.text = row.value
+        cell.detailTextLabel?.textColor = Theme.textSecondary
         cell.accessoryType = row.kind == .button ? .disclosureIndicator : .none
         // TODO: 按 row.kind 装配对应控件：switch / picker / textField / stepper；
         // 选择项来自 row.options，当前值回写 `ReceiverConfiguration`。
         return cell
+    }
+
+    func tableView(_ tableView: UITableView, willDisplayHeaderView view: UIView, forSection section: Int) {
+        guard let header = view as? UITableViewHeaderFooterView else { return }
+        header.textLabel?.textColor = Theme.textSecondary
+        header.textLabel?.font = Theme.subText()
     }
 
     // MARK: - UITableViewDelegate
