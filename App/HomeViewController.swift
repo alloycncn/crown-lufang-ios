@@ -34,7 +34,10 @@ final class HomeViewController: UIViewController {
         view.backgroundColor = Theme.background
         buildLayout()
         NotificationCenter.default.addObserver(
-            self, selector: #selector(handlePresetChanged), object: nil)
+            self,
+            selector: #selector(handlePresetChanged),
+            name: .wifiPresetChanged,
+            object: nil)
     }
 
     @objc private func handlePresetChanged() {
