@@ -36,6 +36,36 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      - name: Unit tests (protocol + encoder)
+        id: tests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -scheme CrownLufang \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -only-testing:CrownLufangTests \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log
+          exit ${PIPESTATUS[0]:-0}
+
+      - name: Publish test log
+        if: always()
+        run: |
+          set -uo pipefail
+          grep -E "error:|Test Case|Executed|failed" test.log | tail -n 60 > test-summary.txt || true
+          head -n 80 test-summary.txt || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan testlog-tmp
+          git rm -r --cached . > /dev/null 2>&1 || true
+          git add -f test-summary.txt test.log
+          git commit -m "test log from ${GITHUB_SHA}"
+          git push -f origin testlog-tmp:test-log || true
+
+      - name: Fail if tests failed
+        if: steps.tests.outcome == 'failure'
+        run: exit 1
+
       - name: Archive (unsigned, no code signing)
         id: archive
         continue-on-error: true

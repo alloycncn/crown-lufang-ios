@@ -183,7 +183,11 @@ final class MirrorServer: NSObject {
 
     // MARK: - 采集 + 编码
 
+    /// 单元测试里关掉采屏（模拟器没有 ReplayKit 能力）。
+    var captureEnabled = true
+
     private func startCaptureIfNeeded() {
+        guard captureEnabled else { return }
         let recorder = RPScreenRecorder.shared()
         guard !recorder.isRecording else { return }
         recorder.isMicrophoneEnabled = false
